@@ -28,7 +28,7 @@ CODEOWNERS and workflow files in Git are not enough by themselves. GitHub-side p
 
 Required GitHub Actions check name: `Dotfiles checks`.
 
-CI checks zsh syntax, chezmoi-rendered setup-script syntax without executing setup scripts, launcher syntax, and Python syntax. When the native bosh integration test file is present, it builds a pinned bosh revision and runs the isolated chezmoi/tmux/direnv/widget/history suite. The legacy main branch initially has no native bosh tests; this conditional enables them on the migration PR without importing its feature changes into main. chezmoi is pinned to a release and verified by SHA-256. Dependency checkouts are siblings of the dotfiles source, so chezmoi cannot accidentally deploy build outputs.
+CI checks zsh syntax, chezmoi-rendered setup-script syntax without executing setup scripts, launcher syntax, and Python syntax. The mandatory .github/ci-contract.json declares whether native bosh integration is required. Native mode fails if the configuration, launcher, or test file is missing; existing native files cannot silently opt out. It tests the isolated chezmoi/tmux/direnv/widget/history suite against both a pinned baseline and current bosh main. Legacy main explicitly uses native_bosh=false until the migration is merged. Repeated isolated chezmoi application must preserve unmanaged Git configuration and be idempotent. chezmoi is pinned to a release and verified by SHA-256. Dependency checkouts are siblings of the dotfiles source, so chezmoi cannot accidentally deploy build outputs.
 
 Approval controls whether these checks execute; waiting for approval is not a successful check.
 

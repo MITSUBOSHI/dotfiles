@@ -33,10 +33,13 @@ jobs:
           printf '%s  %s\n' '6a76a0ac3718f0d45b34b4b57067f9556f8f6042e3da710a3c496838362aca14' "$RUNNER_TEMP/chezmoi/chezmoi.tar.gz" | sha256sum --check
           tar -xzf "$RUNNER_TEMP/chezmoi/chezmoi.tar.gz" -C "$RUNNER_TEMP/bin" chezmoi
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - name: Validate managed configuration
-        run: python3 scripts/check-config.py
+      - name: Validate declared coverage and managed configuration
+        id: config
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          python3 scripts/check-config.py
       - name: Check out pinned bosh for native integration tests
-        if: hashFiles('dotfiles/tests/test_bosh.py') != ''
+        if: steps.config.outputs.native_bosh == 'true'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: MITSUBOSHI/bosh
@@ -44,13 +47,33 @@ jobs:
           path: bosh
           persist-credentials: false
       - name: Build native integration dependency
-        if: hashFiles('dotfiles/tests/test_bosh.py') != ''
+        if: steps.config.outputs.native_bosh == 'true'
         working-directory: bosh
         run: |
           rustup toolchain install "$(python3 -c 'import tomllib; print(tomllib.load(open("rust-toolchain.toml", "rb"))["toolchain"]["channel"])')" --profile minimal
           cargo build --release --locked
       - name: Test bosh sessions in disposable homes
-        if: hashFiles('dotfiles/tests/test_bosh.py') != ''
+        if: steps.config.outputs.native_bosh == 'true'
         env:
           BOSH_BIN: ${{ github.workspace }}/bosh/target/release/bosh
-        run: python3 tests/test_bosh.py
+        run: timeout 120s python3 tests/test_bosh.py
+      - name: Check out current bosh main to detect integration drift
+        if: steps.config.outputs.native_bosh == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: MITSUBOSHI/bosh
+          ref: main
+          path: bosh
+          persist-credentials: false
+      - name: Build current bosh main
+        if: steps.config.outputs.native_bosh == 'true'
+        working-directory: bosh
+        run: |
+          git rev-parse HEAD
+          rustup toolchain install "$(python3 -c 'import tomllib; print(tomllib.load(open("rust-toolchain.toml", "rb"))["toolchain"]["channel"])')" --profile minimal
+          cargo build --release --locked
+      - name: Test sessions against current bosh main
+        if: steps.config.outputs.native_bosh == 'true'
+        env:
+          BOSH_BIN: ${{ github.workspace }}/bosh/target/release/bosh
+        run: timeout 120s python3 tests/test_bosh.py
