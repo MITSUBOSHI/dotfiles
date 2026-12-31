@@ -84,6 +84,26 @@ bosh-env explain LANG'''
         output = self.session(f'cd "{repo}/sub dir"\ncroot\npwd\ncroot "sub dir"\npwd')
         self.assertEqual(output, f'{repo}\n{repo}/sub dir\n')
 
+    def test_failed_cd_preserves_directory_state(self):
+        output = self.session('cd /; cd "$HOME"; cd "$HOME/missing" 2>/dev/null; '
+                              'printf "%s\\n%s\\n" "$PWD" "$OLDPWD"')
+        self.assertEqual(output, f'{self.home}\n/\n')
+
+    def test_unapproved_direnv_never_executes(self):
+        project = self.home / 'unapproved'
+        project.mkdir()
+        marker = self.home / 'must-not-exist'
+        (project / '.envrc').write_text(
+            'touch ' + shlex.quote(str(marker)) + '\nexport UNAPPROVED_VALUE=unsafe\n')
+        code = 'cd "' + str(project) + '"; printf "%s\\n" "${UNAPPROVED_VALUE-unset}"\nexit\n'
+        result = subprocess.run([str(self.launcher)], input=code, env=self.env,
+                                cwd=self.home, capture_output=True, text=True, timeout=10)
+        self.assertEqual((result.returncode, result.stdout), (0, 'unset\n'))
+        self.assertEqual(result.stderr,
+                         'bosh: direnv evaluation failed or is not allowed; environment unchanged\n'
+                         'bosh: precmd hook bosh_sync_direnv failed\n')
+        self.assertFalse(marker.exists())
+
     def test_native_interactive_settings_and_private_history(self):
         out = self.session('bosh-bind; bosh-widget; bosh-prompt')
         self.assertIn('^P history-search-backward', out)
