@@ -1,0 +1,56 @@
+name: Dotfiles CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dotfiles-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: dotfiles
+jobs:
+  quality:
+    name: Dotfiles checks
+    environment: ci-owner-approval
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: dotfiles
+          persist-credentials: false
+      - name: Install validation tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends zsh direnv tmux
+          mkdir -p "$RUNNER_TEMP/chezmoi" "$RUNNER_TEMP/bin"
+          curl --fail --location --proto '=https' --tlsv1.2 https://github.com/twpayne/chezmoi/releases/download/v2.70.5/chezmoi_2.70.5_linux_amd64.tar.gz -o "$RUNNER_TEMP/chezmoi/chezmoi.tar.gz"
+          printf '%s  %s\n' '6a76a0ac3718f0d45b34b4b57067f9556f8f6042e3da710a3c496838362aca14' "$RUNNER_TEMP/chezmoi/chezmoi.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/chezmoi/chezmoi.tar.gz" -C "$RUNNER_TEMP/bin" chezmoi
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Validate managed configuration
+        run: python3 scripts/check-config.py
+      - name: Check out pinned bosh for native integration tests
+        if: hashFiles('dotfiles/tests/test_bosh.py') != ''
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: MITSUBOSHI/bosh
+          ref: 8070d82fa89ae9ed60f4343f666b5ca90feec7ab
+          path: bosh
+          persist-credentials: false
+      - name: Build native integration dependency
+        if: hashFiles('dotfiles/tests/test_bosh.py') != ''
+        working-directory: bosh
+        run: |
+          rustup toolchain install "$(python3 -c 'import tomllib; print(tomllib.load(open("rust-toolchain.toml", "rb"))["toolchain"]["channel"])')" --profile minimal
+          cargo build --release --locked
+      - name: Test bosh sessions in disposable homes
+        if: hashFiles('dotfiles/tests/test_bosh.py') != ''
+        env:
+          BOSH_BIN: ${{ github.workspace }}/bosh/target/release/bosh
+        run: python3 tests/test_bosh.py
