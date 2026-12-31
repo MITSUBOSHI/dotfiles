@@ -1,8 +1,12 @@
 # Repository review and CI policy
 
-The sole code owner is `@MITSUBOSHI`, declared for all files in `.github/CODEOWNERS` on main. The main branch requires a pull request, one approving code-owner review, resolution of review conversations, up-to-date required CI checks, and dismissal of stale approvals after new commits. Force pushes and branch deletion are disabled. These rules also apply to administrators; no bypass is configured.
+The sole code owner is `@MITSUBOSHI`, declared for all files in `.github/CODEOWNERS` on main. An active main-branch ruleset requires a pull request, one approving code-owner review, resolution of review conversations, up-to-date required CI checks, and dismissal of stale approvals after new commits.
 
-GitHub does not permit a pull-request author to approve their own PR. Consequently a PR authored by MITSUBOSHI cannot satisfy this strict single-owner review rule. This is intentional enforcement of the requested no-exception policy, not a CI failure. Changing that operating model requires an explicit policy decision (for example, another trusted code owner); do not silently bypass or weaken protection.
+The ruleset has exactly one named-user bypass: MITSUBOSHI (GitHub user ID 8204936), in `always` mode. This permits the owner to push directly to main without a PR or successful pre-push CI checks. Other users, including any future administrators, are not included in this exception. This is not a blanket administrator bypass. Separate classic branch protection continues to prohibit force pushes and deletion for everyone, including the owner.
+
+GitHub does not permit a pull-request author to approve their own PR. Owner-controlled direct pushes provide an operational path without self-approval. GitHub's ruleset bypass also permits owner-initiated PR merges without satisfying the bypassed requirements; it cannot be limited only to commits authored by that owner. External contributions should still receive an explicit MITSUBOSHI review. The exception does not grant anyone repository write access.
+
+CI execution approval remains independent: even a direct main push by MITSUBOSHI creates jobs that wait for MITSUBOSHI's explicit environment approval. No CI jobs are automatically approved by this exception.
 
 ## CI approval is separate from code review
 
