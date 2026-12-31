@@ -2,11 +2,11 @@
 
 Personal dotfiles managed with chezmoi. Interactive sessions now use [bosh](https://github.com/MITSUBOSHI/bosh) through an explicit startup plugin. The original zsh configuration remains available for rollback.
 
-**This is a tested development migration, not full zsh compatibility.** ZLE widgets, sheldon plugins, shared persistent history, prompt themes, and some runtime-manager shell integrations are not available in bosh. See the [compatibility report and design](docs/bosh-migration.md) before adopting it as your daily shell.
+**This is a tested development migration, not full zsh compatibility.** Native widgets, shared history, and prompt themes are enabled. Zsh ZLE/plugin API compatibility, sheldon plugins, RPROMPT, and some runtime-manager shell integrations remain unavailable. See the [compatibility report and design](docs/bosh-migration.md) before adopting it as your daily shell.
 
 ## Build and try
 
-Requires bosh commit `efd2b0e` or a descendant supporting `--init-plugin PATH -i` (branch `feat/explicit-startup-file` until merged). Build using its pinned Rust toolchain:
+Requires bosh commit `8070d82` or later on `feat/explicit-startup-file`, with `--init-plugin`, `bosh-bind`, `bosh-widget`, `bosh-history`, and `bosh-prompt` (until merged). Build using its pinned Rust toolchain:
 
 ```sh
 cd ~/ghq/github.com/MITSUBOSHI/bosh
@@ -35,7 +35,7 @@ Supplying launcher arguments forwards them directly to bosh; for example `bosh-s
 
 ## Managed configuration
 
-- `~/.config/bosh/init.bosh`: environment, tool paths, command functions, and the direnv prompt hook.
+- `~/.config/bosh/init.bosh`: environment, tool paths, command functions, widgets/key bindings, history, prompt theme, and the direnv hook.
 - `~/.local/bin/bosh-session`: explicit interactive launcher.
 - `~/.tmux.conf`: launches bosh sessions.
 - `~/.config/git/config`: existing git configuration, including unmanaged `config.local`.
@@ -57,3 +57,15 @@ tmux set-option -g default-command ''
 ```
 
 Change your terminal command back to zsh and update the managed tmux file before the next apply. Existing panes and the account login shell are unaffected by repository changes.
+
+## Interactive controls
+
+- Ctrl-P / Ctrl-N or Alt-p / Alt-n: search history by the current input prefix.
+- Ctrl-R: native incremental reverse history search (no peco dependency).
+- Ctrl-]: run the ghq/peco repository selector, change directory, and redraw while preserving pending input.
+- Enter on an empty primary input: list files. Nonempty input executes normally.
+- Prompt: user, host, current directory, Git branch, and previous command status; cyan on success, red on failure. NO_COLOR disables color. No right prompt.
+
+History is shared through `${XDG_STATE_HOME:-$HOME/.local/state}/bosh/history.jsonl`, with up to 10000 entries and a 4 MiB bound. New directories/files are private (0700/0600). Refresh occurs before fresh prompts, not while a line is being edited. Prefix a command with a space to exclude it; tokens/passwords are not detected automatically. Use `bosh-history off`, `bosh-history list`, and `bosh-history clear` to control persistence. The existing zsh history file is not imported or modified.
+
+Customize the managed init.bosh with bosh's [native interactive API](https://github.com/MITSUBOSHI/bosh/blob/feat/explicit-startup-file/docs/interactive.md). This does not make existing zsh theme/widget scripts compatible.

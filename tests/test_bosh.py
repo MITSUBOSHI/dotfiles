@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Run against a built bosh, with a disposable HOME and no personal credentials."""
 import os
+import json
+import shlex
 from pathlib import Path
 import pty
 import select
@@ -82,6 +84,19 @@ bosh-env explain LANG'''
         output = self.session(f'cd "{repo}/sub dir"\ncroot\npwd\ncroot "sub dir"\npwd')
         self.assertEqual(output, f'{repo}\n{repo}/sub dir\n')
 
+    def test_native_interactive_settings_and_private_history(self):
+        out = self.session('bosh-bind; bosh-widget; bosh-prompt')
+        self.assertIn('^P history-search-backward', out)
+        self.assertIn('^R reverse-search-history', out)
+        self.assertIn('^] widget:project', out)
+        self.assertIn('Enter empty:empty_enter', out)
+        self.assertIn('project cproj', out)
+        self.assertIn('{git}', out)
+        history = self.home / '.local/state/bosh/history.jsonl'
+        self.assertEqual(history.stat().st_mode & 0o777, 0o600)
+        entries = [json.loads(line) for line in history.read_text().splitlines()]
+        self.assertIn('bosh-bind; bosh-widget; bosh-prompt', entries)
+
     def test_missing_binary_fails_with_actionable_message(self):
         self.env['BOSH_BIN'] = str(self.home / 'missing')
         out = subprocess.run([str(self.launcher)], env=self.env, capture_output=True, text=True)
@@ -126,6 +141,10 @@ bosh-env explain LANG'''
         project = self.home / 'project'
         project.mkdir()
         (project / '.envrc').write_text('export DOTFILES_DIRENV=authorized\n')
+        for name, source in [("ghq", "printf '%s\\n' " + shlex.quote(str(project))), ("peco", "head -n 1")]:
+            tool = self.home / '.local/bin' / name
+            tool.write_text('#!/bin/sh\n' + source + '\n')
+            tool.chmod(0o755)
         self.env['XDG_DATA_HOME'] = str(self.home / '.local/share')
         self.env['XDG_CONFIG_HOME'] = str(self.home / '.config')
         subprocess.run(['direnv', 'allow', str(project)], env=self.env, check=True, capture_output=True)
@@ -137,7 +156,7 @@ bosh-env explain LANG'''
         def prompt():
             data = b''
             deadline = time.monotonic() + 8
-            while b'bosh$ ' not in data:
+            while b']$ ' not in data:
                 if time.monotonic() >= deadline:
                     self.fail(repr(data))
                 if select.select([fd], [], [], .05)[0]:
@@ -147,7 +166,7 @@ bosh-env explain LANG'''
 
         try:
             prompt()
-            os.write(fd, f'cd "{project}"\n'.encode())
+            os.write(fd, b'\x1d')
             prompt()
             os.write(fd, b'printf "value=<%s>\\n" "$DOTFILES_DIRENV"\n')
             self.assertIn(b'value=<authorized>', prompt())

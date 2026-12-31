@@ -37,14 +37,14 @@ The isolated prompt file also returns 1 under zsh because its last conditional i
 | Rust, mise, language managers, pnpm, SDK | Existing bin/shim directories added once. Paths containing spaces tested. No generated initialization scripts are evaluated. Shims are not a claim of full manager integration. |
 | NPM authentication | Existing token file exported to children as before. Tests use a synthetic token only. Environment explanations redact values. |
 | Common aliases | Replaced with functions, preserving quoted arguments. ls color chosen by platform; Linux tested. Commands that shadow external names delegate through POSIX sh. |
-| Navigation | `croot` replaces `cd-git-root`; `cproj` replaces the ghq ZLE widget; `cworktree` selects a worktree without zsh `git wt --init`. Names/keyboard invocation change. |
+| Navigation | `croot` replaces `cd-git-root`; `cproj` replaces the ghq ZLE widget; `cworktree` selects a worktree without zsh `git wt --init`. Ctrl-] now invokes cproj through a native widget, changes directory immediately, and preserves pending input. |
 | direnv | Native JSON synchronization before each fresh prompt. Authorized load and unload tested through a PTY. No automatic `direnv allow`. Nested files still require bosh's tracing helper. |
 | Plugins | bosh v1 startup plugin. Sheldon/zsh highlighting, suggestions, and completion plugins are not loaded. |
-| History and completion | bosh's in-memory history and basic completion only. No persistent/shared history or zsh compinit/compdef. |
-| Prompt and keys | Default `bosh$` prompt and built-in line editing. No RPROMPT, Git colors, ZLE widgets, blank-Enter listing, or custom history key bindings. |
+| History and completion | Opt-in shared JSONL history (10000 entries, 4 MiB), native reverse/prefix search, and basic completion. No zsh history import or compinit/compdef. |
+| Prompt and keys | Native Git/context/status theme, Ctrl-P/N and Alt-p/n prefix search, Ctrl-R reverse search, Ctrl-] project widget, and blank-Enter listing. No RPROMPT or zsh ZLE API compatibility. |
 | Shell options | No auto_cd, auto_pushd, correction, REPORTTIME reporting, or setopt emulation. Plain cd no longer auto-lists. |
 | Runtime-manager integration | rvm, nvm activation, anyenv discovery, opam environment, asdf shell functions, and mise shell hooks are not ported. Explicit shims cover only managers with an existing shim directory. |
-| Miscellaneous legacy behavior | No dynamic SSH config rewrite, `a` alias manager, `h` history command, or abbreviated blank-Enter listing. Existing SSH configuration must be prepared separately. No local arbitrary `env` scripts sourced. |
+| Miscellaneous legacy behavior | No dynamic SSH config rewrite, `a` alias manager or abbreviated blank-Enter listing. Use bosh-history list for history. Existing SSH configuration must be prepared separately. No local arbitrary `env` scripts sourced. |
 | Platforms | Linux x86_64 validated. macOS/FreeBSD branches, Homebrew integration, and reattach-to-user-namespace clipboard wrapping have not been validated; the latter is no longer configured. |
 
 `where` checks external commands, not bosh functions. Function helpers use a few `bosh_*` variables in the shell namespace because local variables are not yet implemented. Shell-function aliases are not textual aliases and may differ for unusual redirections or prefix assignments.
@@ -53,6 +53,10 @@ The isolated prompt file also returns 1 under zsh because its last conditional i
 
 `tests/test_bosh.py` applies files with the real chezmoi binary into a temporary destination, excluding all setup scripts. It verifies clean startup, noninteractive argument forwarding, custom XDG directories, whitespace in paths, path deduplication, token exports, source attribution, quoted command arguments, absence of zsh tool initialization, missing-binary errors, real tmux startup, and real interactive direnv load/unload. It checks stderr as well as exit status.
 
-Run bosh's Rust tests, Clippy, formatting checks, and both PTY scripts for the startup change. Full POSIX/zsh conformance, interactive feature parity, and prolonged daily use remain outstanding. The migration is usable for the explicitly tested subset; it does not justify changing the account login shell yet.
+Run bosh's Rust tests, Clippy, formatting checks, and all three PTY scripts, including scripts/test_interactive_pty.py for widgets, history, and prompts. Full POSIX/zsh conformance, interactive feature parity, and prolonged daily use remain outstanding. The migration is usable for the explicitly tested subset; it does not justify changing the account login shell yet.
 
 Adopt by applying only the three session targets in the README, then selecting the launcher in the terminal. Keep an existing zsh terminal open during evaluation. Existing zsh files provide rollback without changing account configuration.
+
+## Native interactive feature validation
+
+The isolated dotfiles tests also verify configured keys/widgets/theme, private history persistence, and Ctrl-] navigation followed by authorized direnv loading. Selector tests use deterministic ghq/peco stand-ins, while bosh's PTY suite separately exercises an interactive callback reading from the real terminal. The selected widget function is trusted code and may change directory; user editing buffers are not implicitly executed. The account login shell and real HOME remain unchanged by these tests.

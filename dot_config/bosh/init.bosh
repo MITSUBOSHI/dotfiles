@@ -91,3 +91,18 @@ if sh -c 'command -v direnv' >/dev/null 2>&1; then
   bosh-hook add precmd bosh_sync_direnv
 fi
 true
+
+# Native editing, private shared history, and a data-only prompt theme.
+bosh-history enable "$XDG_STATE_HOME/bosh/history.jsonl" 10000
+bosh-prompt theme git
+bosh-prompt color auto
+bosh-bind '^P' history-search-backward
+bosh-bind '^N' history-search-forward
+bosh-bind Alt-p history-search-backward
+bosh-bind Alt-n history-search-forward
+bosh-bind '^R' reverse-search-history
+bosh-widget project cproj
+bosh-bind '^]' widget:project
+bosh_empty_enter() { ls -aCF; }
+bosh-widget empty_enter bosh_empty_enter
+bosh-bind Enter empty:empty_enter
