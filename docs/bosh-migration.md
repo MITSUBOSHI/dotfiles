@@ -61,4 +61,4 @@ Adopt by applying only the three session targets in the README, then selecting t
 
 The isolated dotfiles tests also verify configured keys/widgets/theme, private history persistence, and Ctrl-] navigation followed by authorized direnv loading. Selector tests use deterministic ghq/peco stand-ins, while bosh's PTY suite separately exercises an interactive callback reading from the real terminal. The selected widget function is trusted code and may change directory; user editing buffers are not implicitly executed. The account login shell and real HOME remain unchanged by these tests.
 
-The current migration keeps user/host on the left and Git/current directory on the right. Successful status 0 is hidden; failures appear as [N]. Tab completion handles paths (including ~/), commands and native functions. Programmable zsh completion is not imported.
+The current migration keeps user/host on the left and Git/current directory on the right. Successful status 0 is hidden; failures appear as [exit: N]. Tab completion handles paths (including ~/), commands and native functions. Programmable zsh completion is not imported.

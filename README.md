@@ -70,4 +70,4 @@ History is shared through `${XDG_STATE_HOME:-$HOME/.local/state}/bosh/history.js
 
 Customize the managed init.bosh with bosh's [native interactive API](https://github.com/MITSUBOSHI/bosh/blob/feat/explicit-startup-file/docs/interactive.md). This does not make existing zsh theme/widget scripts compatible.
 
-Prompt layout: user/host on the left; Git and current directory on the right. Success status is hidden, failure status appears as [N]. Tab completes commands/functions and files; it does not import zsh programmable completions.
+Prompt layout: user/host on the left; Git and current directory on the right. Success status is hidden, failure status appears as [exit: N]. Tab completes commands/functions and files; it does not import zsh programmable completions.
