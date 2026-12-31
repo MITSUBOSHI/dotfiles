@@ -94,13 +94,15 @@ true
 
 # Native editing, private shared history, and a data-only prompt theme.
 bosh-history enable "$XDG_STATE_HOME/bosh/history.jsonl" 10000
-bosh-prompt theme git
+bosh-prompt format '[{user}@{host}]{error}$ '
+bosh-prompt right '{git} {cwd}'
 bosh-prompt color auto
 bosh-bind '^P' history-search-backward
 bosh-bind '^N' history-search-forward
 bosh-bind Alt-p history-search-backward
 bosh-bind Alt-n history-search-forward
 bosh-bind '^R' reverse-search-history
+bosh-bind Tab complete
 bosh-widget project cproj
 bosh-bind '^]' widget:project
 bosh_empty_enter() { ls -aCF; }

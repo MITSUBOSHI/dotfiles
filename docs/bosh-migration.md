@@ -41,7 +41,7 @@ The isolated prompt file also returns 1 under zsh because its last conditional i
 | direnv | Native JSON synchronization before each fresh prompt. Authorized load and unload tested through a PTY. No automatic `direnv allow`. Nested files still require bosh's tracing helper. |
 | Plugins | bosh v1 startup plugin. Sheldon/zsh highlighting, suggestions, and completion plugins are not loaded. |
 | History and completion | Opt-in shared JSONL history (10000 entries, 4 MiB), native reverse/prefix search, and basic completion. No zsh history import or compinit/compdef. |
-| Prompt and keys | Native Git/context/status theme, Ctrl-P/N and Alt-p/n prefix search, Ctrl-R reverse search, Ctrl-] project widget, and blank-Enter listing. No RPROMPT or zsh ZLE API compatibility. |
+| Prompt and keys | Native Git/context/status theme, Ctrl-P/N and Alt-p/n prefix search, Ctrl-R reverse search, Ctrl-] project widget, and blank-Enter listing. A native right-aligned directory/Git prompt is configured; this does not implement the zsh ZLE API. |
 | Shell options | No auto_cd, auto_pushd, correction, REPORTTIME reporting, or setopt emulation. Plain cd no longer auto-lists. |
 | Runtime-manager integration | rvm, nvm activation, anyenv discovery, opam environment, asdf shell functions, and mise shell hooks are not ported. Explicit shims cover only managers with an existing shim directory. |
 | Miscellaneous legacy behavior | No dynamic SSH config rewrite, `a` alias manager or abbreviated blank-Enter listing. Use bosh-history list for history. Existing SSH configuration must be prepared separately. No local arbitrary `env` scripts sourced. |
@@ -60,3 +60,5 @@ Adopt by applying only the three session targets in the README, then selecting t
 ## Native interactive feature validation
 
 The isolated dotfiles tests also verify configured keys/widgets/theme, private history persistence, and Ctrl-] navigation followed by authorized direnv loading. Selector tests use deterministic ghq/peco stand-ins, while bosh's PTY suite separately exercises an interactive callback reading from the real terminal. The selected widget function is trusted code and may change directory; user editing buffers are not implicitly executed. The account login shell and real HOME remain unchanged by these tests.
+
+The current migration keeps user/host on the left and Git/current directory on the right. Successful status 0 is hidden; failures appear as [N]. Tab completion handles paths (including ~/), commands and native functions. Programmable zsh completion is not imported.

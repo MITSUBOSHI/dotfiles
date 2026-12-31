@@ -2,11 +2,11 @@
 
 Personal dotfiles managed with chezmoi. Interactive sessions now use [bosh](https://github.com/MITSUBOSHI/bosh) through an explicit startup plugin. The original zsh configuration remains available for rollback.
 
-**This is a tested development migration, not full zsh compatibility.** Native widgets, shared history, and prompt themes are enabled. Zsh ZLE/plugin API compatibility, sheldon plugins, RPROMPT, and some runtime-manager shell integrations remain unavailable. See the [compatibility report and design](docs/bosh-migration.md) before adopting it as your daily shell.
+**This is a tested development migration, not full zsh compatibility.** Native widgets, shared history, and prompt themes are enabled. Zsh ZLE/plugin API compatibility, sheldon plugins and some runtime-manager shell integrations remain unavailable. See the [compatibility report and design](docs/bosh-migration.md) before adopting it as your daily shell.
 
 ## Build and try
 
-Requires bosh commit `8070d82` or later on `feat/explicit-startup-file`, with `--init-plugin`, `bosh-bind`, `bosh-widget`, `bosh-history`, and `bosh-prompt` (until merged). Build using its pinned Rust toolchain:
+Requires bosh commit `23fb1ec` or later on `main`, with right prompts and native Tab completion. Build using its pinned Rust toolchain:
 
 ```sh
 cd ~/ghq/github.com/MITSUBOSHI/bosh
@@ -69,3 +69,5 @@ Change your terminal command back to zsh and update the managed tmux file before
 History is shared through `${XDG_STATE_HOME:-$HOME/.local/state}/bosh/history.jsonl`, with up to 10000 entries and a 4 MiB bound. New directories/files are private (0700/0600). Refresh occurs before fresh prompts, not while a line is being edited. Prefix a command with a space to exclude it; tokens/passwords are not detected automatically. Use `bosh-history off`, `bosh-history list`, and `bosh-history clear` to control persistence. The existing zsh history file is not imported or modified.
 
 Customize the managed init.bosh with bosh's [native interactive API](https://github.com/MITSUBOSHI/bosh/blob/feat/explicit-startup-file/docs/interactive.md). This does not make existing zsh theme/widget scripts compatible.
+
+Prompt layout: user/host on the left; Git and current directory on the right. Success status is hidden, failure status appears as [N]. Tab completes commands/functions and files; it does not import zsh programmable completions.

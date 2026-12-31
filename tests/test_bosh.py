@@ -111,7 +111,9 @@ bosh-env explain LANG'''
         self.assertIn('^] widget:project', out)
         self.assertIn('Enter empty:empty_enter', out)
         self.assertIn('project cproj', out)
-        self.assertIn('{git}', out)
+        self.assertIn('right: {git} {cwd}', out)
+        self.assertIn('Tab complete', out)
+        self.assertIn('format: [{user}@{host}]{error}$ ', out)
         history = self.home / '.local/state/bosh/history.jsonl'
         self.assertEqual(history.stat().st_mode & 0o777, 0o600)
         entries = [json.loads(line) for line in history.read_text().splitlines()]
@@ -176,7 +178,7 @@ bosh-env explain LANG'''
         def prompt():
             data = b''
             deadline = time.monotonic() + 8
-            while b']$ ' not in data:
+            while b'\x1b[?2004h' not in data or b']$ ' not in data.split(b'\x1b[?2004h', 1)[-1]:
                 if time.monotonic() >= deadline:
                     self.fail(repr(data))
                 if select.select([fd], [], [], .05)[0]:
