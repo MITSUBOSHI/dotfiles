@@ -27,7 +27,7 @@ chezmoi --source "$PWD" apply --exclude scripts ~/.config/bosh ~/.local/bin/bosh
 ~/.local/bin/bosh-session
 ```
 
-The launcher selects `$BOSH_BIN` (an absolute executable path), installed `bosh-shell`, or the release build at `~/ghq/github.com/MITSUBOSHI/bosh/target/release/bosh`, in that order. It never selects an unrelated executable named `bosh`. It disables core dumps, then replaces itself with bosh. Missing binaries or invalid startup plugins fail visibly.
+The launcher selects `$BOSH_BIN` (an absolute executable path), installed `bosh` when it shares the same file as the `bosh-shell` compatibility link (otherwise legacy `bosh-shell`), or the release build at `~/ghq/github.com/MITSUBOSHI/bosh/target/release/bosh`, in that order. It never selects an unrelated executable named `bosh`. It disables core dumps, then replaces itself with bosh. Missing binaries or invalid startup plugins fail visibly.
 
 Configure your terminal's command as the absolute path to `~/.local/bin/bosh-session`. New tmux servers use this launcher; for an existing server, explicitly reload `~/.tmux.conf` and open a new pane. The configuration uses `/bin/sh` only to launch the session, since bosh does not implement login-shell `-l` handling. No `chsh` or `/etc/shells` change is required.
 

@@ -6,6 +6,10 @@ if [ -n "${BOSH_BIN:-}" ]; then
     bosh_binary=$BOSH_BIN
 elif command -v bosh-shell >/dev/null 2>&1; then
     bosh_binary=$(command -v bosh-shell)
+    bosh_named="${bosh_binary%/*}/bosh"
+    if [ "$bosh_named" -ef "$bosh_binary" ]; then
+        bosh_binary=$bosh_named
+    fi
 else
     bosh_binary="$HOME/ghq/github.com/MITSUBOSHI/bosh/target/release/bosh"
 fi

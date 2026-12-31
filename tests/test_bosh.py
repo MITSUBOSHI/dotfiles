@@ -119,6 +119,25 @@ bosh-env explain LANG'''
         entries = [json.loads(line) for line in history.read_text().splitlines()]
         self.assertIn('bosh-bind; bosh-widget; bosh-prompt', entries)
 
+    def test_installed_name_and_legacy_selection(self):
+        self.env.pop('BOSH_BIN')
+        bin_dir = self.home / '.local/bin'
+        self.env['PATH'] = str(bin_dir) + ':/usr/bin:/bin'
+        named = bin_dir / 'bosh'
+        legacy = bin_dir / 'bosh-shell'
+        named.write_text('#!/bin/sh\nprintf "%s" "$0"\n')
+        named.chmod(0o755)
+        legacy.symlink_to('bosh')
+        result = subprocess.run([str(self.launcher), '--version'], env=self.env,
+                                capture_output=True, text=True, check=True)
+        self.assertEqual(result.stdout, str(named))
+        legacy.unlink()
+        legacy.write_text('#!/bin/sh\nprintf legacy\n')
+        legacy.chmod(0o755)
+        result = subprocess.run([str(self.launcher), '--version'], env=self.env,
+                                capture_output=True, text=True, check=True)
+        self.assertEqual(result.stdout, 'legacy')
+
     def test_missing_binary_fails_with_actionable_message(self):
         self.env['BOSH_BIN'] = str(self.home / 'missing')
         out = subprocess.run([str(self.launcher)], env=self.env, capture_output=True, text=True)
