@@ -43,7 +43,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: MITSUBOSHI/bosh
-          ref: 8070d82fa89ae9ed60f4343f666b5ca90feec7ab
+          ref: 23fb1ec507dfea590fe2637ec17df57fc449dc35
           path: bosh
           persist-credentials: false
       - name: Build native integration dependency

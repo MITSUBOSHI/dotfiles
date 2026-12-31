@@ -1,4 +1,4 @@
 {
   "schema": 1,
-  "native_bosh": false
+  "native_bosh": true
 }

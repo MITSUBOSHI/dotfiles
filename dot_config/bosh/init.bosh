@@ -1,0 +1,110 @@
+# bosh-plugin v1
+export LANG=ja_JP.UTF-8
+export COPYFILE_DISABLE=1
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+export XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
+export XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+export EDITOR="${EDITOR:-vi}"
+export BLOCKSIZE=K
+
+for bosh_bin_dir in /usr/local/go/bin "$HOME/go/bin" "$HOME/.cabal/bin" "$HOME/bin" /opt/homebrew/bin /opt/homebrew/opt/libpq/bin "$HOME/.cargo/bin" "$HOME/.rbenv/bin" "$HOME/.rbenv/shims" "$HOME/.goenv/bin" "$HOME/.goenv/shims" "$HOME/.phpenv/bin" "$HOME/.phpenv/shims" "$HOME/.pyenv/bin" "$HOME/.pyenv/shims" "$HOME/.asdf/shims" "$HOME/.krew/bin" "$HOME/.volta/bin" "$HOME/.bun/bin" "$HOME/ghq/github.com/ubie-inc/eng-tools" "$HOME/.local/bin" "$HOME/.local/share/mise/shims"; do
+  if [ -d "$bosh_bin_dir" ]; then
+    case ":$PATH:" in
+      *":$bosh_bin_dir:"*) ;;
+      *) export PATH="$bosh_bin_dir:$PATH" ;;
+    esac
+  fi
+done
+unset bosh_bin_dir
+export GOPATH="${GOPATH:-$HOME/go}"
+export GOENV_ROOT="$HOME/.goenv"
+export GOENV_DISABLE_GOPATH=1
+export PYENV_ROOT="$HOME/.pyenv"
+export VOLTA_HOME="$HOME/.volta"
+export BUN_INSTALL="$HOME/.bun"
+export NVM_DIR="$HOME/.nvm"
+export PGDATA="${PGDATA:-/usr/local/var/postgres}"
+export SBT_OPTS='-Xms512M -Xmx1536M -Xss1M -XX:+CMSClassUnloadingEnabled -XX:MaxPermSize=1024M'
+for bosh_pnpm_dir in "$HOME/Library/pnpm" "$HOME/.local/share/pnpm"; do
+  if [ -d "$bosh_pnpm_dir" ]; then
+    export PNPM_HOME="$bosh_pnpm_dir"
+    case ":$PATH:" in
+      *":$PNPM_HOME:"*) ;;
+      *) export PATH="$PNPM_HOME:$PATH" ;;
+    esac
+  fi
+done
+unset bosh_pnpm_dir
+for bosh_sdk_dir in "$HOME/.local/google-cloud-sdk" "$HOME/google-cloud-sdk"; do
+  if [ -d "$bosh_sdk_dir/bin" ]; then
+    case ":$PATH:" in
+      *":$bosh_sdk_dir/bin:"*) ;;
+      *) export PATH="$bosh_sdk_dir/bin:$PATH" ;;
+    esac
+    break
+  fi
+done
+unset bosh_sdk_dir
+if [ -f "$HOME/.npm_access_token" ]; then
+  export NPM_AUTH_TOKEN="$(cat "$HOME/.npm_access_token")"
+  export NODE_AUTH_TOKEN="$NPM_AUTH_TOKEN"
+fi
+
+ls() { sh -c 'case $(uname -s) in Linux) exec ls --color=auto "$@" ;; Darwin|FreeBSD) exec ls -G -w "$@" ;; *) exec ls "$@" ;; esac' sh "$@"; }
+la() { ls -aF "$@"; }
+lf() { ls -F "$@"; }
+ll() { ls -lF "$@"; }
+lls() { sh -c 'case $(uname -s) in Linux) exec ls --color=auto "$@" ;; Darwin|FreeBSD) exec ls -G -w "$@" ;; *) exec ls "$@" ;; esac' sh "$@"; }
+la() { ls -alF "$@"; }
+du() { sh -c 'exec du -h "$@"' sh "$@"; }
+df() { sh -c 'exec df -h "$@"' sh "$@"; }
+j() { jobs; }
+sc() { screen "$@"; }
+screen() { sh -c 'exec screen -D -RR "$@"' sh "$@"; }
+su() { sh -c 'exec su -l "$@"' sh "$@"; }
+va() { vagrant "$@"; }
+where() { sh -c 'command -v "$@"' sh "$@"; }
+urlencode() { nkf -wMQ "$@" | tr = %; }
+urldecode() { nkf --url-input "$@"; }
+if sh -c 'command -v finch' >/dev/null 2>&1; then
+  docker() { finch "$@"; }
+fi
+if sh -c 'command -v kde-open' >/dev/null 2>&1; then
+  open() { kde-open "$@"; }
+fi
+croot() {
+  bosh_git_root=$(git rev-parse --show-toplevel) || return 1
+  cd "$bosh_git_root" || return 1
+  if [ "$#" -gt 0 ]; then cd "$1"; fi
+}
+cproj() {
+  bosh_project=$(ghq list --full-path | peco) || return 1
+  if [ -n "$bosh_project" ]; then cd "$bosh_project"; fi
+}
+cworktree() {
+  bosh_worktree=$(git worktree list --porcelain | sed -n 's/^worktree //p' | peco) || return 1
+  if [ -n "$bosh_worktree" ]; then cd "$bosh_worktree"; fi
+}
+if sh -c 'command -v direnv' >/dev/null 2>&1; then
+  bosh_sync_direnv() { bosh-env sync-direnv; }
+  bosh-hook add precmd bosh_sync_direnv
+fi
+true
+
+# Native editing, private shared history, and a data-only prompt theme.
+bosh-history enable "$XDG_STATE_HOME/bosh/history.jsonl" 10000
+bosh-prompt format '[{user}@{host}]{error}$ '
+bosh-prompt right '{git} {cwd}'
+bosh-prompt color auto
+bosh-bind '^P' history-search-backward
+bosh-bind '^N' history-search-forward
+bosh-bind Alt-p history-search-backward
+bosh-bind Alt-n history-search-forward
+bosh-bind '^R' reverse-search-history
+bosh-bind Tab complete
+bosh-widget project cproj
+bosh-bind '^]' widget:project
+bosh_empty_enter() { ls -aCF; }
+bosh-widget empty_enter bosh_empty_enter
+bosh-bind Enter empty:empty_enter
