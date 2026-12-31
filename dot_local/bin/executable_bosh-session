@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+ulimit -c 0
+
+if [ -n "${BOSH_BIN:-}" ]; then
+    bosh_binary=$BOSH_BIN
+elif command -v bosh-shell >/dev/null 2>&1; then
+    bosh_binary=$(command -v bosh-shell)
+else
+    bosh_binary="$HOME/ghq/github.com/MITSUBOSHI/bosh/target/release/bosh"
+fi
+if [ ! -x "$bosh_binary" ]; then
+    printf '%s\n' 'bosh-session: build bosh or install bosh-shell; alternatively set BOSH_BIN to its absolute path.' >&2
+    exit 127
+fi
+case "$bosh_binary" in
+    /*) ;;
+    *) printf '%s\n' 'bosh-session: BOSH_BIN must be an absolute path.' >&2; exit 2 ;;
+esac
+
+if [ "$#" -gt 0 ]; then
+    exec "$bosh_binary" "$@"
+fi
+exec "$bosh_binary" --init-plugin "${XDG_CONFIG_HOME:-$HOME/.config}/bosh/init.bosh" -i

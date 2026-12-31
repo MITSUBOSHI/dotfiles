@@ -1,168 +1,59 @@
 # dotfiles
 
-> **Notice**: This repository has been migrated from [dot.zsh](https://github.com/MITSUBOSHI/dot.zsh) to https://github.com/MITSUBOSHI/dotfiles.
-> The old repository (dot.zsh) is archived and will no longer be maintained.
+Personal dotfiles managed with chezmoi. Interactive sessions now use [bosh](https://github.com/MITSUBOSHI/bosh) through an explicit startup plugin. The original zsh configuration remains available for rollback.
 
-Modern dotfiles managed with chezmoi, featuring XDG Base Directory compliance and modular configuration structure.
+**This is a tested development migration, not full zsh compatibility.** ZLE widgets, sheldon plugins, shared persistent history, prompt themes, and some runtime-manager shell integrations are not available in bosh. See the [compatibility report and design](docs/bosh-migration.md) before adopting it as your daily shell.
 
-## History
+## Build and try
 
-This configuration was migrated from [dot.zsh](https://github.com/MITSUBOSHI/dot.zsh) and refactored to follow modern best practices:
-- Migrated from git submodules to sheldon for plugin management
-- Adopted XDG Base Directory specification
-- Reorganized into a modular structure with chezmoi
+Requires bosh commit `efd2b0e` or a descendant supporting `--init-plugin PATH -i` (branch `feat/explicit-startup-file` until merged). Build using its pinned Rust toolchain:
 
-**Note**: The sheldon setup script temporarily renames `.gitconfig` during plugin initialization to avoid potential conflicts with custom git configurations (e.g., URL rewrites that may interfere with HTTPS cloning).
-
-## Features
-
-- **Modern structure**: Uses `~/.config` for configuration files (XDG Base Directory)
-- **Plugin management**: Uses [sheldon](https://sheldon.cli.rs/) for fast and reliable plugin management
-- **Clean organization**: Separated by functionality (options, history, completion, keybind, prompt, aliases)
-- **Tool initialization**: Automatic setup for rbenv, goenv, direnv, pyenv, volta, and more
-- **Managed with chezmoi**: Easy deployment and synchronization across machines
-
-## Setup
-
-### Install chezmoi and clone this repository
-
-```bash
-# Install chezmoi (macOS)
-brew install chezmoi
-
-# Clone this repository
-git clone https://github.com/MITSUBOSHI/dotfiles.git ~/ghq/github.com/MITSUBOSHI/dotfiles
-
-# Create symlink to chezmoi source directory
-rm -rf ~/.local/share/chezmoi
-ln -s ~/ghq/github.com/MITSUBOSHI/dotfiles ~/.local/share/chezmoi
-
-# Initialize dotfiles
-chezmoi init
-
-# Preview changes
-chezmoi diff
-
-# Apply dotfiles
-chezmoi apply
+```sh
+cd ~/ghq/github.com/MITSUBOSHI/bosh
+cargo build --release --locked
+cd ../dotfiles
+export BOSH_BIN="$HOME/ghq/github.com/MITSUBOSHI/bosh/target/release/bosh"
+python3 tests/test_bosh.py
+python3 tests/check_legacy.py
 ```
 
-The `run_once_install-sheldon.sh.tmpl` script will automatically install sheldon and download plugins on first run.
+Tests require Python 3, chezmoi, zsh, git, direnv, and tmux on Linux. They use disposable homes and a separate tmux server. They never change your login shell, load your credentials, or run chezmoi setup scripts.
 
-## Directory Structure
+Preview and apply only the migrated session files first:
 
-```
-dotfiles/
-├── dot_zshenv                         # Environment variables
-├── dot_zshrc                          # Main zsh configuration
-├── dot_config/
-│   ├── zsh/
-│   │   ├── conf.d/
-│   │   │   ├── 01-options.zsh        # zsh options
-│   │   │   ├── 02-history.zsh        # History settings
-│   │   │   ├── 03-completion.zsh     # Completion settings
-│   │   │   ├── 04-keybind.zsh        # Keybindings
-│   │   │   ├── 05-prompt.zsh         # Prompt configuration
-│   │   │   └── 10-aliases.zsh        # Aliases
-│   │   ├── functions/                # Custom functions
-│   │   │   ├── cd                    # Auto-ls after cd
-│   │   │   ├── cd-git-root           # Jump to git root
-│   │   │   ├── do_enter              # Custom enter behavior
-│   │   │   ├── ls_abbrev             # Abbreviated ls
-│   │   │   └── rprompt_git_current_branch  # Git branch in prompt
-│   │   └── tools.zsh                 # Tool initialization
-│   ├── git/
-│   │   └── config                    # Git configuration
-│   └── sheldon/
-│       └── plugins.toml              # Plugin configuration
-├── dot_tmux.conf                     # tmux configuration
-└── run_once_install-sheldon.sh.tmpl  # Auto-install sheldon
+```sh
+chezmoi --source "$PWD" diff ~/.config/bosh ~/.local/bin/bosh-session ~/.tmux.conf
+chezmoi --source "$PWD" apply --exclude scripts ~/.config/bosh ~/.local/bin/bosh-session ~/.tmux.conf
+~/.local/bin/bosh-session
 ```
 
-## Managed Files
+The launcher selects `$BOSH_BIN` (an absolute executable path), installed `bosh-shell`, or the release build at `~/ghq/github.com/MITSUBOSHI/bosh/target/release/bosh`, in that order. It never selects an unrelated executable named `bosh`. It disables core dumps, then replaces itself with bosh. Missing binaries or invalid startup plugins fail visibly.
 
-- `.zshenv`: Environment variables, XDG Base Directory setup
-- `.zshrc`: Main zsh configuration, loads all modules
-- `.config/zsh/`: All zsh configuration files
-- `.config/git/config`: Git aliases with peco integration
-- `.config/sheldon/plugins.toml`: zsh plugins (syntax-highlighting, autosuggestions, completions)
-- `.tmux.conf`: tmux configuration
+Configure your terminal's command as the absolute path to `~/.local/bin/bosh-session`. New tmux servers use this launcher; for an existing server, explicitly reload `~/.tmux.conf` and open a new pane. The configuration uses `/bin/sh` only to launch the session, since bosh does not implement login-shell `-l` handling. No `chsh` or `/etc/shells` change is required.
 
-## Adding New Files
+Supplying launcher arguments forwards them directly to bosh; for example `bosh-session -c 'printf hello'` does **not** load the interactive plugin. `$SHELL` is not rewritten: it describes the account's configured login shell, which this migration does not change.
 
-```bash
-# Add a single file
-chezmoi add ~/.zshrc
+## Managed configuration
 
-# Add a directory recursively
-chezmoi add -r ~/.config/zsh
+- `~/.config/bosh/init.bosh`: environment, tool paths, command functions, and the direnv prompt hook.
+- `~/.local/bin/bosh-session`: explicit interactive launcher.
+- `~/.tmux.conf`: launches bosh sessions.
+- `~/.config/git/config`: existing git configuration, including unmanaged `config.local`.
+- `.zshenv`, `.zprofile`, `.zshrc`, and `~/.config/zsh`: retained fallback.
 
-# Edit a file with chezmoi
-chezmoi edit ~/.zshrc
+Use `ll`, `la`, `lf`, `lla`, `croot [subdirectory]`, `cproj`, and `cworktree` for common navigation. `cproj` requires ghq and peco; `cworktree` requires git and peco. `docker` forwards to finch only when finch exists. `where` finds external commands using POSIX sh, not bosh functions.
+
+Direnv remains explicitly authorized using `direnv allow`. The prompt hook uses bosh's JSON integration, not `eval` of a zsh hook. Inspect sources with `bosh-env explain NAME` and `bosh-env files`. Nested file tracking still needs the helper documented in bosh.
+
+Sheldon is no longer installed automatically; its old setup script is excluded by `.chezmoiignore`. Other pre-existing setup scripts remain unchanged and are excluded by the commands above. A full `chezmoi apply` may still run those other scripts.
+
+## Rollback
+
+Launch `zsh` directly. To use zsh for new tmux panes in the current server:
+
+```sh
+tmux set-option -g default-shell "$(command -v zsh)"
+tmux set-option -g default-command ''
 ```
 
-## Making Changes
-
-```bash
-# Edit files directly in the source directory
-cd ~/.local/share/chezmoi
-# Make your changes
-
-# Preview changes
-chezmoi diff
-
-# Apply changes
-chezmoi apply
-```
-
-## Syncing Changes
-
-```bash
-cd ~/.local/share/chezmoi
-git add .
-git commit -m "Update dotfiles"
-git push
-```
-
-## Plugins
-
-Managed by sheldon (`~/.config/sheldon/plugins.toml`):
-
-- **zsh-syntax-highlighting**: Syntax highlighting for commands
-- **zsh-autosuggestions**: Fish-like autosuggestions
-- **zsh-completions**: Additional completion definitions
-
-### Plugin Management
-
-Plugins are automatically downloaded on first `chezmoi apply`.
-
-To update plugins:
-
-```bash
-sheldon lock --update
-```
-
-**Troubleshooting**: If `sheldon lock` hangs during plugin download, it may be due to custom git configurations (such as URL rewrites or authentication settings). The setup script handles this automatically by temporarily isolating the git environment. For manual updates, you can use the same approach:
-
-```bash
-mv ~/.gitconfig ~/.gitconfig.tmp
-sheldon lock --update
-mv ~/.gitconfig.tmp ~/.gitconfig
-```
-
-## Tools Automatically Initialized
-
-- Ruby: rbenv, rvm
-- Go: goenv
-- PHP: phpenv
-- Python: pyenv
-- Node.js: nvm, volta
-- Multi-version managers: anyenv, asdf
-- Others: direnv, opam
-
-## Dependencies
-
-- [chezmoi](https://www.chezmoi.io/): Dotfiles manager
-- [sheldon](https://sheldon.cli.rs/): Plugin manager (auto-installed)
-- [peco](https://github.com/peco/peco): Interactive filtering tool (optional)
-- [ghq](https://github.com/x-motemen/ghq): Repository management (optional)
+Change your terminal command back to zsh and update the managed tmux file before the next apply. Existing panes and the account login shell are unaffected by repository changes.
